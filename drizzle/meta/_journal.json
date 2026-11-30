@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795971192284,
+      "tag": "0000_init_nexusadmin_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795972846454,
+      "tag": "0001_add_user_password_hash",
+      "breakpoints": true
+    }
+  ]
+}
