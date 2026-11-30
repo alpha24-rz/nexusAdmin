@@ -616,7 +616,7 @@ function OverviewContent() {
               }
             >
               {data ? (
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" debounce={120}>
                   <AreaChart
                     data={data.series}
                     margin={{ top: 18, right: 16, left: 0, bottom: 0 }}
@@ -893,7 +893,7 @@ function OverviewContent() {
             }
           >
             {data ? (
-              <ResponsiveContainer width="100%" height="100%">
+              <ResponsiveContainer width="100%" height="100%" debounce={120}>
                 <BarChart
                   data={movementData}
                   stackOffset="sign"

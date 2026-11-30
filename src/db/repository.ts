@@ -250,6 +250,15 @@ export async function findActiveUserByRole(
   return row ? mapUserRow(row) : null;
 }
 
+export async function countActiveSuperAdmins(): Promise<number> {
+  const db = await getDb();
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(users)
+    .where(and(eq(users.roleId, "super_admin"), eq(users.status, "active")));
+  return row?.count ?? 0;
+}
+
 export async function getDemoPersonasFromDb() {
   const db = await getDb();
   const [activeUsers, rolesMap] = await Promise.all([

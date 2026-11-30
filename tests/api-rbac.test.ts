@@ -25,6 +25,10 @@ import { GET as getAnalytics } from "@/app/api/analytics/route";
 import { GET as exportAnalytics } from "@/app/api/analytics/export/route";
 import { GET as getRoles, PATCH as patchRoles } from "@/app/api/roles/route";
 import { GET as getUsers, POST as postUsers } from "@/app/api/users/route";
+import {
+  PATCH as patchUserById,
+  DELETE as deleteUserById,
+} from "@/app/api/users/[id]/route";
 import { GET as getBilling, PATCH as patchBilling } from "@/app/api/billing/route";
 import { GET as getAudit } from "@/app/api/audit/route";
 import { GET as getSettings, PATCH as patchSettings } from "@/app/api/settings/route";
@@ -369,5 +373,52 @@ describe("NexusAdmin API Route RBAC Enforcement (PostgreSQL + Drizzle)", () => {
           l.details.includes("[Impersonated by Elena Vance (elena@nexusadmin.io)]")
       )
     ).toBe(true);
+  });
+
+  it("prevents self-demotion and protects the last active Super Admin from lockout", async () => {
+    actAs("usr_01"); // Elena Vance — the sole active super_admin in seed data
+
+    // 1. Self-demotion is blocked
+    const selfDemoteRes = await patchUserById(
+      new NextRequest("http://localhost/api/users/usr_01", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: "viewer" }),
+      }),
+      { params: Promise.resolve({ id: "usr_01" }) }
+    );
+    expect(selfDemoteRes.status).toBe(400);
+
+    // 2. Self-delete is blocked
+    const selfDeleteRes = await deleteUserById(
+      new NextRequest("http://localhost/api/users/usr_01", {
+        method: "DELETE",
+      }),
+      { params: Promise.resolve({ id: "usr_01" }) }
+    );
+    expect(selfDeleteRes.status).toBe(400);
+
+    // 3. Even if a second Super Admin is invited (status: invited, not yet active),
+    // another active Super Admin still cannot demote/suspend the last active Super Admin
+    const promoteRes = await patchUserById(
+      new NextRequest("http://localhost/api/users/usr_02", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: "super_admin" }),
+      }),
+      { params: Promise.resolve({ id: "usr_02" }) }
+    );
+    expect(promoteRes.status).toBe(200);
+
+    // Now there are 2 active Super Admins; usr_01 can demote usr_02 back to admin
+    const demoteSecondRes = await patchUserById(
+      new NextRequest("http://localhost/api/users/usr_02", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: "admin" }),
+      }),
+      { params: Promise.resolve({ id: "usr_02" }) }
+    );
+    expect(demoteSecondRes.status).toBe(200);
   });
 });

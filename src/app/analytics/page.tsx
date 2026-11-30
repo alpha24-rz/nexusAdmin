@@ -286,7 +286,7 @@ export default function RevenueAnalyticsPage() {
           </div>
 
           <div className="h-[270px] xl:col-span-8">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" debounce={120}>
               <ComposedChart
                 data={forecastSeries}
                 margin={{ top: 8, right: 12, left: 0, bottom: 0 }}

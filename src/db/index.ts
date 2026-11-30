@@ -38,7 +38,13 @@ function resolveDatabaseDriver(): {
   if (url && url !== "pglite" && url !== "memory") {
     return { driver: "postgresql", connectionString: url };
   }
-  if (process.env.VITEST || process.env.NODE_ENV === "test" || url === "memory") {
+  if (
+    process.env.VITEST ||
+    process.env.NODE_ENV === "test" ||
+    url === "memory" ||
+    process.env.VERCEL === "1" ||
+    Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME)
+  ) {
     return { driver: "pglite-memory" };
   }
   const customDir = process.env.NEXUS_PGLITE_DIR?.trim();

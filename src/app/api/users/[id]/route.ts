@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { deleteUserTx, findUserById, updateUserTx } from "@/db/repository";
+import {
+  countActiveSuperAdmins,
+  deleteUserTx,
+  findUserById,
+  updateUserTx,
+} from "@/db/repository";
 import { requirePermission } from "@/lib/auth";
 import { canAssignRole } from "@/lib/rbac";
 
@@ -62,6 +67,40 @@ export async function PATCH(
       );
     }
 
+    if (
+      target.id === auth.session.id &&
+      parsed.data.role &&
+      parsed.data.role !== target.role
+    ) {
+      return NextResponse.json(
+        { error: "You cannot change your own active role." },
+        { status: 400 }
+      );
+    }
+
+    const demotingSuperAdmin =
+      target.role === "super_admin" &&
+      parsed.data.role !== undefined &&
+      parsed.data.role !== "super_admin";
+    const deactivatingSuperAdmin =
+      target.role === "super_admin" &&
+      target.status === "active" &&
+      parsed.data.status !== undefined &&
+      parsed.data.status !== "active";
+
+    if (demotingSuperAdmin || deactivatingSuperAdmin) {
+      const activeSuperAdmins = await countActiveSuperAdmins();
+      if (activeSuperAdmins <= 1) {
+        return NextResponse.json(
+          {
+            error:
+              "Cannot demote or suspend the last active Super Admin to prevent administrative lockout.",
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     const updated = await updateUserTx(id, parsed.data, auth.session);
     if (!updated) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
@@ -98,6 +137,19 @@ export async function DELETE(
       { error: "Only a Super Admin can delete another Super Admin." },
       { status: 403 }
     );
+  }
+
+  if (target.role === "super_admin" && target.status === "active") {
+    const activeSuperAdmins = await countActiveSuperAdmins();
+    if (activeSuperAdmins <= 1) {
+      return NextResponse.json(
+        {
+          error:
+            "Cannot delete the last active Super Admin to prevent administrative lockout.",
+        },
+        { status: 400 }
+      );
+    }
   }
 
   await deleteUserTx(id, auth.session);

@@ -387,7 +387,7 @@ export default function UsersPage() {
                       </td>
 
                       <td className="px-3 py-3">
-                        {canEditTarget ? (
+                        {canEditTarget && !isSelf ? (
                           <select
                             disabled={busyId === member.id}
                             value={member.role}

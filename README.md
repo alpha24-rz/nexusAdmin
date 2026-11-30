@@ -244,8 +244,12 @@ Agar ekspektasi pengguna jelas dan transparan:
 
 - **Dataset Demo Terstruktur:** Seluruh angka awal (12 snapshot bulanan MRR/ARR, 6 cohort retensi, 5 kanal akuisisi, 4 wilayah, 7 akun enterprise, 12 anggota tim, 5 invoice, 4 feature flag, dan 3 API key) merupakan *seed data* simulasi yang konsisten untuk evaluasi — bukan data pelanggan sungguhan.
 - **Integrasi Eksternal Siap Sambung (Belum Terkoneksi):** Pengaturan SSO/IdP (Okta, Microsoft Entra ID), penegakan IP allowlist di lapisan edge/proxy, serta *payment gateway* nyata (mis. Stripe) belum dihubungkan ke penyedia pihak ketiga dan saat ini dimodelkan sebagai state internal siap integrasi.
-- **Checklist Deploy Produksi:**
-  1. Hubungkan PostgreSQL terkelola melalui `DATABASE_URL` (jangan mengandalkan file PGlite lokal pada lingkungan *serverless*).
+- **Panduan Deploy Live Demo Publik (Vercel / VPS):**
+  1. **Isolasi Database:** Gunakan database khusus demo yang terpisah dari aplikasi lain, atau kosongkan `DATABASE_URL` saat deploy ke *serverless* seperti Vercel agar otomatis memakai PGlite *in-memory* yang bersih berkala. Jika memakai PostgreSQL persisten, jadwalkan `npm run db:reset` harian.
+  2. **Environment Demo Hosting:** Isi `NEXUS_SESSION_SECRET` dengan string acak ≥32 karakter (mis. `openssl rand -hex 32`). Atur `NEXUS_DEMO_AUTO_LOGIN=true` dan `NEXUS_ENABLE_DEMO_PERSONAS=true` **hanya** jika ingin pengunjung demo langsung mencoba tanpa mengetik email/password.
+  3. **Proteksi Akses Super Admin:** API `/api/users/[id]` otomatis memblokir penurunan peran diri sendiri (*self-demotion*) maupun suspensi/penghapusan **Super Admin aktif terakhir**, sehingga pengunjung demo tidak bisa merusak akses admin utama.
+- **Checklist Deploy Produksi Internal:**
+  1. Hubungkan PostgreSQL terkelola melalui `DATABASE_URL` (jangan mengandalkan PGlite lokal pada lingkungan *serverless*).
   2. Tetapkan `NEXUS_SESSION_SECRET` dengan kunci acak minimal 32 karakter.
   3. Pastikan `NEXUS_DEMO_AUTO_LOGIN=false` dan `NEXUS_ENABLE_DEMO_PERSONAS=false` (keduanya sudah otomatis `false` saat `NODE_ENV=production`).
   4. Ganti data *seed* awal dengan tabel/sumber data operasional organisasi Anda.

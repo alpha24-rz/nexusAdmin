@@ -9,6 +9,7 @@ import {
   Bell,
   Check,
   ChevronDown,
+  ChevronLeft,
   CreditCard,
   FlaskConical,
   LayoutDashboard,
@@ -17,8 +18,6 @@ import {
   LogOut,
   Menu,
   Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
   RotateCcw,
   ScrollText,
   Search,
@@ -193,30 +192,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     (a) => a.severity === "danger" || a.severity === "warning"
   ).length;
 
-  const renderSidebarBody = (isMobile = false) => (
-    <div className="flex h-full flex-col bg-rail text-rail-ink">
-      {/* Brand header */}
-      <div className="flex h-14 items-center justify-between border-b border-rail-line px-4">
-        <Link
-          href="/"
-          onClick={() => setMobileOpen(false)}
-          className="flex items-center gap-2.5 min-w-0 rounded-sm"
-        >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand text-white">
-            <svg
-              viewBox="0 0 24 24"
-              className="h-4.5 w-4.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              aria-hidden="true"
+  const renderSidebarBody = (isMobile = false) => {
+    const isCollapsed = collapsed && !isMobile;
+
+    return (
+      <div className="flex h-full flex-col overflow-hidden bg-rail text-rail-ink">
+        {/* Brand header — logo center locked at x=34px in both expanded & collapsed states */}
+        <div className="flex h-14 items-center border-b border-rail-line px-[18px]">
+          <Link
+            href="/"
+            onClick={() => setMobileOpen(false)}
+            className="flex min-w-0 items-center gap-2.5 overflow-hidden rounded-sm"
+          >
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand text-white">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-4.5 w-4.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                aria-hidden="true"
+              >
+                <path d="M4 17V7l8 10V7" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M16 7l4 5-4 5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </div>
+            <div
+              aria-hidden={isCollapsed}
+              className={cn(
+                "min-w-0 overflow-hidden whitespace-nowrap transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
+                isCollapsed
+                  ? "pointer-events-none -translate-x-1 opacity-0"
+                  : "translate-x-0 opacity-100"
+              )}
             >
-              <path d="M4 17V7l8 10V7" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M16 7l4 5-4 5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </div>
-          {(!collapsed || isMobile) && (
-            <div className="min-w-0">
               <div className="truncate text-sm font-semibold tracking-tight text-rail-ink">
                 NexusAdmin
               </div>
@@ -224,78 +233,76 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 Control Plane
               </div>
             </div>
+          </Link>
+
+          {isMobile && (
+            <button
+              ref={mobileCloseRef}
+              type="button"
+              aria-label="Close navigation menu"
+              onClick={() => setMobileOpen(false)}
+              className="ml-auto inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-rail-muted hover:bg-rail-surface hover:text-rail-ink cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
           )}
-        </Link>
+        </div>
 
-        {isMobile ? (
-          <button
-            ref={mobileCloseRef}
-            type="button"
-            aria-label="Close navigation menu"
-            onClick={() => setMobileOpen(false)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-rail-muted hover:bg-rail-surface hover:text-rail-ink cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            aria-expanded={!collapsed}
-            onClick={() => setCollapsed((c) => !c)}
-            className="hidden h-8 w-8 items-center justify-center rounded-md text-rail-muted hover:bg-rail-surface hover:text-rail-ink lg:inline-flex cursor-pointer"
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="h-4 w-4" />
-            ) : (
-              <PanelLeftClose className="h-4 w-4" />
-            )}
-          </button>
-        )}
-      </div>
-
-      {/* Navigation */}
-      <nav
-        className="flex-1 space-y-5 overflow-y-auto px-3 py-4"
-        aria-label="Workspace navigation"
-      >
-        {sections.map((section) => (
-          <div key={section}>
-            {(!collapsed || isMobile) && (
-              <div className="mb-1.5 px-2.5 text-xs font-semibold uppercase tracking-wider text-rail-muted">
-                {section}
+        {/* Navigation — icons locked at x=34px center (12px nav pad + 14px link pad + 8px half-icon) */}
+        <nav
+          className="flex-1 space-y-5 overflow-x-hidden overflow-y-auto px-3 py-4"
+          aria-label="Workspace navigation"
+        >
+          {sections.map((section) => (
+            <div key={section}>
+              {/* Fixed-height header slot prevents vertical jump when collapsing */}
+              <div className="relative mb-1.5 flex h-4 items-center">
+                <span
+                  aria-hidden={isCollapsed}
+                  className={cn(
+                    "whitespace-nowrap pl-[14px] text-xs font-semibold uppercase tracking-wider text-rail-muted transition-opacity duration-200 ease-out motion-reduce:transition-none",
+                    isCollapsed ? "pointer-events-none opacity-0" : "opacity-100"
+                  )}
+                >
+                  {section}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "pointer-events-none absolute left-[12px] top-1/2 h-px w-5 -translate-y-1/2 bg-rail-line transition-opacity duration-200 ease-out motion-reduce:transition-none",
+                    isCollapsed ? "opacity-100" : "opacity-0"
+                  )}
+                />
               </div>
-            )}
-            <div className="space-y-0.5">
-              {NAV_ITEMS.filter((item) => item.section === section).map((item) => {
-                const active =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname.startsWith(item.href);
-                const showRestricted = !loading && Boolean(user) && !can(item.permission);
-                const Icon = item.icon;
-                const tooltipText = showRestricted
-                  ? `${item.label} (Restricted)`
-                  : item.label;
+              <div className="space-y-0.5">
+                {NAV_ITEMS.filter((item) => item.section === section).map((item) => {
+                  const active =
+                    item.href === "/"
+                      ? pathname === "/"
+                      : pathname.startsWith(item.href);
+                  const showRestricted = !loading && Boolean(user) && !can(item.permission);
+                  const Icon = item.icon;
+                  const tooltipText = showRestricted
+                    ? `${item.label} (Restricted)`
+                    : item.label;
 
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    aria-current={active ? "page" : undefined}
-                    aria-label={collapsed && !isMobile ? tooltipText : undefined}
-                    title={collapsed && !isMobile ? tooltipText : undefined}
-                    className={cn(
-                      "group relative flex min-h-9 items-center justify-between rounded-md px-2.5 py-2 text-sm font-medium transition-colors duration-150",
-                      active
-                        ? "bg-rail-active text-rail-active-ink"
-                        : showRestricted
-                        ? "text-rail-muted hover:bg-rail-surface hover:text-rail-ink"
-                        : "text-rail-ink/90 hover:bg-rail-surface hover:text-rail-ink"
-                    )}
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      aria-label={isCollapsed ? tooltipText : undefined}
+                      title={isCollapsed ? tooltipText : undefined}
+                      className={cn(
+                        "group relative flex min-h-9 items-center gap-2.5 overflow-hidden rounded-md px-[14px] py-2 text-sm font-medium transition-colors duration-150",
+                        active
+                          ? "bg-rail-active text-rail-active-ink"
+                          : showRestricted
+                          ? "text-rail-muted hover:bg-rail-surface hover:text-rail-ink"
+                          : "text-rail-ink/90 hover:bg-rail-surface hover:text-rail-ink"
+                      )}
+                    >
                       <Icon
                         className={cn(
                           "h-4 w-4 shrink-0",
@@ -303,73 +310,91 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         )}
                         aria-hidden="true"
                       />
-                      {(!collapsed || isMobile) && (
-                        <span className="truncate">{item.label}</span>
+                      <span
+                        aria-hidden={isCollapsed}
+                        className={cn(
+                          "min-w-0 flex-1 truncate whitespace-nowrap transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
+                          isCollapsed
+                            ? "pointer-events-none -translate-x-1 opacity-0"
+                            : "translate-x-0 opacity-100"
+                        )}
+                      >
+                        {item.label}
+                      </span>
+                      {showRestricted && (
+                        <>
+                          <Lock
+                            className={cn(
+                              "h-3.5 w-3.5 shrink-0 text-rail-lock transition-opacity duration-150 motion-reduce:transition-none",
+                              isCollapsed ? "pointer-events-none opacity-0" : "opacity-100"
+                            )}
+                            aria-hidden={isCollapsed}
+                            aria-label={isCollapsed ? undefined : "Restricted for active role"}
+                          />
+                          <span
+                            className={cn(
+                              "pointer-events-none absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-rail-lock transition-opacity duration-200 motion-reduce:transition-none",
+                              isCollapsed ? "opacity-100" : "opacity-0"
+                            )}
+                            aria-hidden="true"
+                          />
+                        </>
                       )}
-                    </span>
-                    {showRestricted &&
-                      (!collapsed || isMobile ? (
-                        <Lock
-                          className="h-3.5 w-3.5 shrink-0 text-rail-lock"
-                          aria-label="Restricted for active role"
-                        />
-                      ) : (
-                        <span
-                          className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-rail-lock"
-                          aria-hidden="true"
-                        />
-                      ))}
-                  </Link>
-                );
-              })}
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
-      </nav>
+          ))}
+        </nav>
 
-      {/* User Footer */}
-      <div className="border-t border-rail-line p-3">
-        {user && (
-          <div
-            className={cn(
-              "flex items-center gap-2.5 rounded-sm p-1",
-              collapsed && !isMobile ? "justify-center" : "justify-between"
-            )}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
+        {/* User Footer — avatar center locked at x=34px (12px outer + 6px inner + 16px half-avatar) */}
+        <div className="border-t border-rail-line p-3">
+          {user && (
+            <div className="flex items-center gap-2.5 overflow-hidden rounded-sm px-1.5 py-1">
               <div
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
                 style={{ backgroundColor: user.avatarColor }}
+                title={isCollapsed ? `${user.name} · ${user.department}` : undefined}
               >
                 {user.avatarInitials}
               </div>
-              {(!collapsed || isMobile) && (
-                <div className="min-w-0">
-                  <div className="truncate text-xs font-semibold text-rail-ink">
-                    {user.name}
-                  </div>
-                  <div className="truncate text-xs text-rail-muted">
-                    {user.department}
-                  </div>
+              <div
+                aria-hidden={isCollapsed}
+                className={cn(
+                  "min-w-0 flex-1 overflow-hidden whitespace-nowrap transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
+                  isCollapsed
+                    ? "pointer-events-none -translate-x-1 opacity-0"
+                    : "translate-x-0 opacity-100"
+                )}
+              >
+                <div className="truncate text-xs font-semibold text-rail-ink">
+                  {user.name}
                 </div>
-              )}
-            </div>
-            {(!collapsed || isMobile) && (
+                <div className="truncate text-xs text-rail-muted">
+                  {user.department}
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={signOut}
                 title="Sign out"
                 aria-label="Sign out"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-rail-muted hover:bg-rail-surface hover:text-rail-danger transition-colors cursor-pointer"
+                aria-hidden={isCollapsed}
+                tabIndex={isCollapsed ? -1 : undefined}
+                className={cn(
+                  "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-rail-muted hover:bg-rail-surface hover:text-rail-danger transition-[opacity,color,background-color] duration-150 cursor-pointer motion-reduce:transition-none",
+                  isCollapsed ? "pointer-events-none opacity-0" : "opacity-100"
+                )}
               >
                 <LogOut className="h-4 w-4" />
               </button>
-            )}
-          </div>
-        )}
+            </div>
+          )}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
@@ -384,11 +409,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          "sticky top-0 hidden h-screen shrink-0 border-r border-rail-line transition-all duration-200 lg:block",
+          "sticky top-0 z-40 hidden h-screen shrink-0 border-r border-rail-line transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:block",
           collapsed ? "w-[68px]" : "w-[244px]"
         )}
       >
         {renderSidebarBody(false)}
+
+        {/* Top Rail-Edge Collapse / Expand Toggle */}
+        <button
+          type="button"
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!collapsed}
+          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          onClick={() => setCollapsed((c) => !c)}
+          className="absolute right-0 top-7 z-10 inline-flex h-6 w-6 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full border border-line-strong bg-surface text-ink-secondary shadow-sm transition-colors duration-150 hover:border-brand hover:bg-elevated hover:text-ink cursor-pointer"
+        >
+          <ChevronLeft
+            className={cn(
+              "h-3.5 w-3.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              collapsed && "rotate-180"
+            )}
+            aria-hidden="true"
+          />
+        </button>
       </aside>
 
       {/* Mobile Drawer */}

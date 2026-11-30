@@ -16,11 +16,22 @@ export const LOGGED_OUT_COOKIE = "nexus_logged_out";
 
 const DEFAULT_USER_ID = "usr_01";
 
+const DEFAULT_DEV_SECRET = "nexus-admin-dev-secret-change-me-in-production";
+let warnedWeakSecret = false;
+
 function getSecret(): string {
-  return (
-    process.env.NEXUS_SESSION_SECRET ||
-    "nexus-admin-dev-secret-change-me-in-production"
-  );
+  const configured = process.env.NEXUS_SESSION_SECRET?.trim();
+  if (
+    process.env.NODE_ENV === "production" &&
+    !warnedWeakSecret &&
+    (!configured || configured === DEFAULT_DEV_SECRET || configured.length < 32)
+  ) {
+    warnedWeakSecret = true;
+    console.warn(
+      "[NexusAdmin] NEXUS_SESSION_SECRET is missing or shorter than 32 characters in production. Set a strong random secret in your hosting environment."
+    );
+  }
+  return configured || DEFAULT_DEV_SECRET;
 }
 
 /**
